@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Session trash">
+  <defs>
+    <linearGradient id="st-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f5f63"/>
+      <stop offset="1" stop-color="#12383b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#st-body)"/>
+  <g fill="none" stroke="#7fe3d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 23h26"/>
+    <path d="M27 23v-3.5h10V23"/>
+    <path d="M23 23l1.8 20.5h14.4L41 23"/>
+    <path d="M29 29v9M35 29v9"/>
+  </g>
+  <g fill="none" stroke="#f2b544" stroke-width="2.4" stroke-linecap="round">
+    <path d="M48.5 15.5a9.5 9.5 0 1 1-3.2-2.1"/>
+    <path d="M48.9 9.2v6.6h-6.6"/>
+  </g>
+  <circle cx="51.5" cy="44.5" r="11" fill="#0d2a2c" stroke="#f2b544" stroke-width="2"/>
+  <text x="51.5" y="49.2" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#f2b544" text-anchor="middle">30</text>
+</svg>

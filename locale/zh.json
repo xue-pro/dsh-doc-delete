@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "会话回收站",
+    "description": "dsh-doc-delete：删除会话时先移入回收站，30 天内可恢复；到期自动彻底删除。",
+    "detail": "docs/DETAIL.md"
+  }
+}

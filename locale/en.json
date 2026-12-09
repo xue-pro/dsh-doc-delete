@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session Trash",
+    "description": "dsh-doc-delete: deleting a session moves it to a trash first; restore it within 30 days, and expired entries are purged automatically.",
+    "detail": "docs/DETAIL.md"
+  }
+}
