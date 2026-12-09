@@ -2,6 +2,8 @@
 
 DeepSeek Harness 的会话只有"积累"，没有"删除"：JSONL 持久化后端的文档写明 *Nothing deletes session files — logs accumulate under `root` until removed externally; the seam has no deletion API*。这个插件补上一条可逆的删除路径：删掉的会话先进回收站，30 天内随时找回，到期才真正消失。
 
+> 代码来源：<https://github.com/xue-pro/dsh-doc-delete> · 作者：xue-pro · 许可：MIT
+
 ## 它做什么
 
 - **单条删除**：会话行悬停出现垃圾桶按钮，确认后把整个会话目录 `…/<projectKey>/<sessionId>/` 移进回收站并写元数据。
