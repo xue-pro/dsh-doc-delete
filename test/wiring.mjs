@@ -275,6 +275,31 @@ assert.ok(footerTree && footerTree.children, 'the footer entry renders')
 const batchTree = batchEntry.component({ wide: true })
 assert.ok(batchTree && batchTree.children, 'the batch footer entry renders')
 
+/* ---------- refresh vs reload: the branch that decides a page reload ---------- */
+
+let refreshes = 0
+clientPlugin.apply({
+  effect: (factory) => { factory() },
+  slots: { inject: (name, callback) => callback(), register: () => {} },
+  sessions: { refresh: async () => { refreshes += 1 } },
+})
+assert.equal(clientPlugin.__probe.hasSessions(), true, 'the client session service must be visible')
+assert.equal(clientPlugin.__probe.refreshSidebarList(), true, 'a visible service means in-place refresh, never a reload')
+assert.equal(refreshes, 1)
+
+// Without the service the same call must ask for the page-level fallback.
+const realWarn = console.warn
+console.warn = () => {}
+clientPlugin.apply({
+  effect: (factory) => { factory() },
+  slots: { inject: (name, callback) => callback(), register: () => {} },
+})
+assert.equal(clientPlugin.__probe.hasSessions(), false)
+assert.equal(clientPlugin.__probe.refreshSidebarList(), false, 'no service means the caller reloads')
+console.warn = realWarn
+
+console.log('ok  refresh path   in-place refresh when ctx.sessions exists, reload only as fallback')
+
 console.log('ok  client bundle  id / inject / slot ids / row render')
 
 await fs.rm(root, { recursive: true, force: true })

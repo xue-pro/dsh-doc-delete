@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
 
     const ENDPOINT = '/api/session-trash';
     const NS = 'dsh-doc-delete';
-    const VERSION = '1.0.2';
+    const VERSION = '1.0.3';
     const MONO = 'ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace';
 
     const CSS = [
@@ -246,19 +246,25 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Refresh the sidebar list in place.
-     * @returns {boolean} whether a refresh was actually requested; `false` means
-     *   the caller may need the page-level fallback.
+     * Refresh the sidebar list in place through the client session service.
+     * @returns {boolean} whether a refresh was requested; `false` means the caller
+     *   must fall back to a page reload.
      */
     function refreshSidebarList() {
       const sessions = sessionsService();
+      if (!sessions || typeof sessions.refresh !== 'function') {
+        try {
+          console.warn('[dsh-doc-delete] client session service unavailable; falling back to a page reload');
+        } catch { /* ignore */ }
+        return false;
+      }
       try {
-        if (sessions && typeof sessions.refresh === 'function') {
-          void sessions.refresh();
-          return true;
-        }
-      } catch { /* non-fatal */ }
-      return false;
+        const pending = sessions.refresh();
+        if (pending && typeof pending.catch === 'function') pending.catch(() => reloadSoon());
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     async function refreshTrash() {
@@ -389,7 +395,7 @@ window.__ModuleLoader__.load({
       const trashed = Number(result.trashed) || 0;
       const failed = Number(result.failed) || 0;
       await refreshTrash();
-      refreshSidebarList();
+      const refreshed = refreshSidebarList();
       const failures = Array.isArray(result.results) ? result.results.filter((entry) => entry.ok !== true) : [];
       const firstFailure = failures.length > 0 ? reasonOf(failures[0], 'trash') : '';
       emit({
@@ -402,7 +408,7 @@ window.__ModuleLoader__.load({
         error: null,
       });
       if (trashed > 0) {
-        if (!refreshSidebarList()) reloadSoon();
+        if (!refreshed) reloadSoon();
         void loadWorkspaces();
       } else if (failures.length > 0) void loadWorkspaces();
     }
@@ -899,6 +905,11 @@ window.__ModuleLoader__.load({
       name: NS,
       version: VERSION,
       inject: ['slots', 'locale'],
+      /** Diagnostics for tests and DevTools: proves which refresh path is used. */
+      __probe: {
+        hasSessions: () => Boolean(sessionsService()),
+        refreshSidebarList,
+      },
       apply(ctx) {
         appCtx = ctx;
         ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({

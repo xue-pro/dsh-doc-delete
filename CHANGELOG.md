@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 — 2026-12-10
+
+- 诊断：`refreshSidebarList()` 在客户端会话服务不可用时会 `console.warn` 一条原因，页面重载不再是"无声的兜底"。
+- 加固：`sessions.refresh()` 返回的 Promise 若被拒绝，同样退回页面重载，而不是留下一个没更新的列表。
+- 测试：接线用例新增 `refresh path` 分组——有 `ctx.sessions` 时必须走原位刷新（并断言 `refresh()` 被调用一次），没有时返回 `false` 交给调用方重载。
+- 顺带修正批量删除路径重复调用一次 `refreshSidebarList()`。
+
 ## 1.0.2 — 2026-12-10
 
 - 修复：批量删除时每个会话都完整扫描一遍会话库（`sessionPersistence.list()` 被调 N 次）。现在整批只扫一次，批量规模越大收益越明显；新增用例断言"三次删除只扫一次"。
