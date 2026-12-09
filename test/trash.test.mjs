@@ -678,6 +678,31 @@ describe('sweepExpired', () => {
 })
 
 describe('batch helpers', () => {
+  it('scans the session store once for a whole batch', async () => {
+    const fx = await fixture()
+    await fx.addSession(UUID_A, { cwd: 'C:\\repo' })
+    await fx.addSession(UUID_B, { cwd: 'C:\\repo' })
+    await fx.addSession(UUID_C, { cwd: 'C:\\repo' })
+    const persistence = fx.persistence()
+    let scans = 0
+    const counting = {
+      ...persistence,
+      async list() {
+        scans += 1
+        return persistence.list()
+      },
+    }
+    const report = await trashMany({
+      sessionPersistence: counting,
+      agents: { get: (id) => ({ id, status: 'idle' }) },
+      trashRoot: fx.trashRoot,
+      dshHome: fx.dshHome,
+    }, [UUID_A, UUID_B, UUID_C])
+
+    assert.equal(report.trashed, 3, JSON.stringify(report))
+    assert.equal(scans, 1, 'a batch must not rescan per session')
+  })
+
   it('groups stored sessions by workspace and flags running ones', async () => {
     const fx = await fixture()
     await fx.addSession(UUID_A, { title: '空闲', cwd: 'C:\\repo' })

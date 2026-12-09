@@ -240,6 +240,10 @@ const clientPlugin = loaded.factory((name) => {
 assert.equal(clientPlugin.name, 'dsh-doc-delete')
 assert.ok(clientPlugin.inject.includes('slots'))
 
+// The panel shows this version; it must not drift from the package manifest.
+const manifest = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'))
+assert.equal(clientPlugin.version, manifest.version, 'client VERSION must match package.json')
+
 clientPlugin.apply({
   effect: (factory) => { factory() },
   slots: {

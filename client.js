@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
 
     const ENDPOINT = '/api/session-trash';
     const NS = 'dsh-doc-delete';
-    const VERSION = '1.0.1';
+    const VERSION = '1.0.2';
     const MONO = 'ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace';
 
     const CSS = [
@@ -511,10 +511,16 @@ window.__ModuleLoader__.load({
           }
         };
         document.addEventListener('keydown', onKey);
-        const first = panel.current && panel.current.querySelector('button:not(:disabled),[data-autofocus]');
-        if (first && typeof first.focus === 'function') first.focus();
         return () => document.removeEventListener('keydown', onKey);
       }, [snapshot.open, snapshot.busy]);
+
+      // Focus the first control once per opening. Tying this to `busy` would yank
+      // focus to the close button every time an operation starts or finishes.
+      useEffect(() => {
+        if (!snapshot.open) return;
+        const first = panel.current && panel.current.querySelector('button:not(:disabled),[data-autofocus]');
+        if (first && typeof first.focus === 'function') first.focus();
+      }, [snapshot.open]);
 
       if (!snapshot.open) return null;
 
@@ -891,6 +897,7 @@ window.__ModuleLoader__.load({
 
     return {
       name: NS,
+      version: VERSION,
       inject: ['slots', 'locale'],
       apply(ctx) {
         appCtx = ctx;

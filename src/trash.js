@@ -358,6 +358,7 @@ export async function trashSession(options, sessionId) {
     trashRoot,
     retentionDays = RETENTION_DAYS,
     dshHome,
+    snapshots: preloaded,
   } = options ?? {}
 
   if (!isSafeId(sessionId)) {
@@ -370,11 +371,15 @@ export async function trashSession(options, sessionId) {
     return fail('unavailable', '会话持久化服务不可用')
   }
 
-  let snapshots
-  try {
-    snapshots = await sessionPersistence.list()
-  } catch (error) {
-    return fail('list-failed', `读取会话列表失败：${messageOf(error)}`)
+  // A batch passes one snapshot list for all of its ids: rescanning the store per
+  // session would make a 50-session batch do 50 full scans.
+  let snapshots = preloaded
+  if (!Array.isArray(snapshots)) {
+    try {
+      snapshots = await sessionPersistence.list()
+    } catch (error) {
+      return fail('list-failed', `读取会话列表失败：${messageOf(error)}`)
+    }
   }
   const snapshot = (Array.isArray(snapshots) ? snapshots : [])
     .find((candidate) => candidate?.header?.id === sessionId)
@@ -872,7 +877,10 @@ export async function listWorkspaceSessions(options) {
       ? workspace.sessionIds.filter((id) => stored.has(id))
       : []
     const sessions = []
-    for (const id of ids.slice(0, 500)) {
+    const wanted = ids.slice(0, 500)
+    // Titles come from one small file each; walk the list in small waves so a
+    // several-hundred-session workspace opens without a serial file-read crawl.
+    const readRow = async (id) => {
       const snapshot = stored.get(id)
       let title = ''
       try {
@@ -887,13 +895,17 @@ export async function listWorkspaceSessions(options) {
       } catch {
         running = false
       }
-      sessions.push({
+      return {
         id,
         title,
         createdAt: Number.isFinite(snapshot?.header?.createdAt) ? snapshot.header.createdAt : null,
         sizeBytes: Number.isFinite(snapshot?.sizeBytes) ? snapshot.sizeBytes : null,
         running,
-      })
+      }
+    }
+    for (let offset = 0; offset < wanted.length; offset += 6) {
+      const wave = wanted.slice(offset, offset + 6)
+      sessions.push(...await Promise.all(wave.map((id) => readRow(id))))
     }
     sessions.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
     workspaces.push({
@@ -915,11 +927,18 @@ export async function listWorkspaceSessions(options) {
 export async function trashMany(options, ids) {
   if (!Array.isArray(ids) || ids.length === 0) return fail('bad-request', '没有选择任何会话')
   if (ids.length > 200) return fail('bad-request', '一次最多删除 200 个会话')
+  let snapshots
+  try {
+    snapshots = await options?.sessionPersistence?.list?.()
+  } catch (error) {
+    return fail('list-failed', `读取会话列表失败：${messageOf(error)}`)
+  }
+  const shared = { ...options, snapshots }
   const results = []
   for (const id of ids) {
     let outcome
     try {
-      outcome = await trashSession(options, id)
+      outcome = await trashSession(shared, id)
     } catch (error) {
       outcome = fail('internal-error', messageOf(error))
     }
