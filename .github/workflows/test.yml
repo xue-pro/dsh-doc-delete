@@ -18,7 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      # Runners allow the test runner's default per-file child processes, so the
+      # `--test-isolation=none` flag used by `npm test` locally (a sandbox workaround)
+      # is deliberately not passed here: Node 22 predates that flag name.
       - name: Unit tests
-        run: node --test --test-isolation=none test/trash-core.test.mjs test/trash.test.mjs
+        run: node --test test/trash-core.test.mjs test/trash.test.mjs
       - name: Wiring (host route + client bundle)
         run: node test/wiring.mjs
