@@ -17,6 +17,21 @@ DeepSeek Harness 的会话只有"积累"，没有"删除"：JSONL 持久化后�
 
 会话在磁盘上就是一个目录一个日志文件（`session.v4.jsonl.zstd`）。持久化后端列会话时按需扫描根目录，所以目录移出根目录后它就不再出现在列表里；移回去，它完整回来（同一 id、同一份日志、同一份投影缓存）。没有数据库要改，没有索引要修：SQLite 全文索引是派生数据，会在下次对账时跟着消失或回来。
 
+## 故障排查：`git push` 超时但 `api.github.com` 正常
+
+本机 DNS 可能把 `github.com` 解析到 `198.51.44.x`（RFC 5737 文档保留段）之类的假地址，Windows 挑中假地址后 `git push` 直接超时。诊断：
+
+```powershell
+Resolve-DnsName github.com -Type A
+Resolve-DnsName github.com -Type A -Server 223.5.5.5   # 公共解析器给出的才是真地址
+```
+
+修复（需要管理员权限）：仓库自带脚本会把真实地址钉进 hosts 并刷新缓存，改动前先备份 hosts。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\fix-github-dns.ps1
+```
+
 ## 限制
 
 - **只有"正在运行"的会话拒绝删除**：依据是 Agent 自己的状态（`ctx.agents.get(id).status === 'running'`），即有回合在生成或等待确认。仅仅在侧栏开着、看着的会话是 `idle`，可以直接删；Windows 上短暂的共享冲突会做有限重试。
