@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
 
     const ENDPOINT = '/api/session-trash';
     const NS = 'dsh-doc-delete';
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
     const MONO = 'ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace';
 
     const CSS = [
@@ -224,25 +224,41 @@ window.__ModuleLoader__.load({
       }
     }
 
+    let reloadTimer = 0;
+
+    /**
+     * Last resort: rebuild the page when the sidebar list cannot be refreshed in
+     * place. Only list-shaping operations call this, and never twice in a row.
+     */
     function reloadSoon() {
-      setTimeout(() => {
+      if (reloadTimer !== 0) return;
+      reloadTimer = setTimeout(() => {
         try { globalThis.location.reload(); } catch { /* ignore */ }
-      }, 900);
+      }, 700);
     }
 
     function sessionsService() {
       try {
         if (appCtx && appCtx.sessions) return appCtx.sessions;
         if (appCtx && typeof appCtx.get === 'function') return appCtx.get('sessions');
-      } catch { /* the Host list refreshes on its own schedule anyway */ }
+      } catch { /* fall through */ }
       return undefined;
     }
 
+    /**
+     * Refresh the sidebar list in place.
+     * @returns {boolean} whether a refresh was actually requested; `false` means
+     *   the caller may need the page-level fallback.
+     */
     function refreshSidebarList() {
       const sessions = sessionsService();
       try {
-        if (sessions && typeof sessions.refresh === 'function') void sessions.refresh();
-      } catch { /* non-fatal: the list catches up on the next navigation */ }
+        if (sessions && typeof sessions.refresh === 'function') {
+          void sessions.refresh();
+          return true;
+        }
+      } catch { /* non-fatal */ }
+      return false;
     }
 
     async function refreshTrash() {
@@ -259,10 +275,8 @@ window.__ModuleLoader__.load({
         loading: false,
         error: null,
       });
-      const repaired = Number(result.repaired) || 0;
-      if (repaired > 0) {
-        reloadSoon();
-      }
+      // Catalog rows were reconciled: the sidebar must drop them.
+      if ((Number(result.repaired) || 0) > 0 && !refreshSidebarList()) reloadSoon();
     }
 
     async function trashSession(id, title) {
@@ -273,9 +287,8 @@ window.__ModuleLoader__.load({
         return;
       }
       await refreshTrash();
-      refreshSidebarList();
       emit({ busy: false, pending: null, notice: '已把「' + (title || '会话') + '」移入回收站，30 天内可以恢复。' });
-      reloadSoon();
+      if (!refreshSidebarList()) reloadSoon();
     }
 
     async function restoreSession(id, title) {
@@ -286,9 +299,8 @@ window.__ModuleLoader__.load({
         return;
       }
       await refreshTrash();
-      refreshSidebarList();
       emit({ busy: false, notice: '已恢复「' + (title || '会话') + '」，它回到原来的工作区列表里了。' });
-      reloadSoon();
+      if (!refreshSidebarList()) reloadSoon();
     }
 
     async function purgeSession(id, title) {
@@ -298,9 +310,10 @@ window.__ModuleLoader__.load({
         emit({ busy: false, error: reasonOf(result, 'purge') });
         return;
       }
+      // A purge only shrinks the trash: the sidebar never listed this entry, so
+      // there is nothing to rebuild and no reload.
       await refreshTrash();
       emit({ busy: false, purgeTarget: null, notice: '已彻底删除「' + (title || '会话') + '」，无法再恢复。' });
-      reloadSoon();
     }
 
     async function sweepTrash() {
@@ -388,8 +401,10 @@ window.__ModuleLoader__.load({
           : ('一个都没删除：' + (firstFailure || '未知原因')),
         error: null,
       });
-      if (trashed > 0) reloadSoon();
-      else if (failures.length > 0) void loadWorkspaces();
+      if (trashed > 0) {
+        if (!refreshSidebarList()) reloadSoon();
+        void loadWorkspaces();
+      } else if (failures.length > 0) void loadWorkspaces();
     }
 
     /* ---------- icons ---------- */

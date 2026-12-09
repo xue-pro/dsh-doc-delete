@@ -1,6 +1,6 @@
 {
   "name": "dsh-doc-delete",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "可恢复的会话删除：移入 30 天回收站，随时找回，到期自动清理。",
   "license": "MIT",
