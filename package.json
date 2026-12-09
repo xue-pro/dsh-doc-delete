@@ -4,6 +4,14 @@
   "private": true,
   "description": "可恢复的会话删除：移入 30 天回收站，随时找回，到期自动清理。",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xue-pro/dsh-doc-delete.git"
+  },
+  "homepage": "https://github.com/xue-pro/dsh-doc-delete#readme",
+  "bugs": {
+    "url": "https://github.com/xue-pro/dsh-doc-delete/issues"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",

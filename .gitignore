@@ -5,3 +5,4 @@ node_modules/
 Thumbs.db
 coverage/
 dist/
+dsh-doc-delete-*.zip
